@@ -1,26 +1,38 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
 import { CreateServiceDto } from './dto/create-service.dto';
 import { UpdateServiceDto } from './dto/update-service.dto';
 
 @Injectable()
 export class ServicesService {
-  create(createServiceDto: CreateServiceDto) {
-    return 'This action adds a new service';
+  constructor(private readonly prisma: PrismaService) {}
+
+  create(dto: CreateServiceDto) {
+    return this.prisma.service.create({ data: dto });
   }
 
+  // Regla de negocio: Los servicios tienen que estar especificados
   findAll() {
-    return `This action returns all services`;
+    return this.prisma.service.findMany({
+      where: { is_active: true },
+    });
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} service`;
+  async findOne(id: string) {
+    const service = await this.prisma.service.findUnique({
+      where: { id },
+    });
+    if (!service) {
+      throw new NotFoundException(`Servicio con ID ${id} no encontrado.`);
+    }
+    return service;
   }
 
-  update(id: number, updateServiceDto: UpdateServiceDto) {
-    return `This action updates a #${id} service`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} service`;
+  async update(id: string, dto: UpdateServiceDto) {
+    await this.findOne(id);
+    return this.prisma.service.update({
+      where: { id },
+      data: dto,
+    });
   }
 }
